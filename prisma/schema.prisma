@@ -1,0 +1,112 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  DONOR
+  VOLUNTEER
+  RECEIVER
+}
+
+enum DonationStatus {
+  Pending
+  Assigned
+  Picked_Up
+  Delivered
+  Cancelled
+}
+
+enum DeliveryStatus {
+  Pending
+  In_Transit
+  Delivered
+  Cancelled
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  name      String
+  role      Role
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  donor     Donor?
+  receiver  Receiver?
+  volunteer Volunteer?
+}
+
+model Donor {
+  donor_id   String   @id @default(cuid())
+  user_id    String   @unique
+  user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  name       String
+  email      String   @unique
+  phone      String
+  address    String
+  created_at DateTime @default(now())
+
+  donations  Donation[]
+}
+
+model Receiver {
+  receiver_id       String   @id @default(cuid())
+  user_id           String   @unique
+  user              User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  organization_name String
+  contact_person    String
+  email             String   @unique
+  phone             String
+  location          String
+  created_at        DateTime @default(now())
+
+  deliveries        Delivery[]
+}
+
+model Volunteer {
+  volunteer_id String   @id @default(cuid())
+  user_id      String   @unique
+  user         User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  name         String
+  email        String   @unique
+  phone        String
+  status       String   @default("Available")
+  created_at   DateTime @default(now())
+
+  deliveries   Delivery[]
+}
+
+model Donation {
+  donation_id    String         @id @default(cuid())
+  donor_id       String
+  donor          Donor          @relation(fields: [donor_id], references: [donor_id], onDelete: Cascade)
+  food_name      String
+  quantity       String
+  food_type      String
+  pickup_address String
+  expiry_time    DateTime
+  status         DonationStatus @default(Pending)
+  created_at     DateTime       @default(now())
+
+  delivery       Delivery?
+}
+
+model Delivery {
+  delivery_id    String         @id @default(cuid())
+  donation_id    String         @unique
+  donation       Donation       @relation(fields: [donation_id], references: [donation_id], onDelete: Cascade)
+  volunteer_id   String?
+  volunteer      Volunteer?     @relation(fields: [volunteer_id], references: [volunteer_id])
+  receiver_id    String?
+  receiver       Receiver?      @relation(fields: [receiver_id], references: [receiver_id])
+  delivery_status DeliveryStatus @default(Pending)
+  delivery_time  DateTime?
+  created_at     DateTime       @default(now())
+}
